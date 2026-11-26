@@ -14,6 +14,7 @@ class Role(StrEnum):
 class WaveState(StrEnum):
     COLLECTING = "collecting"
     ANALYZING = "analyzing"
+    VALIDATING = "validating"
     REVIEW = "review"
     SEALED = "sealed"
 
@@ -23,6 +24,16 @@ class ReportState(StrEnum):
     READY = "ready"
     FAILED = "failed"
     APPROVED = "approved"
+
+
+class SplitSide(StrEnum):
+    FIT = "fit"
+    HOLDOUT = "holdout"
+
+
+class ReportKind(StrEnum):
+    FIT = "fit"
+    HOLDOUT = "holdout"
 
 
 class FormState(StrEnum):

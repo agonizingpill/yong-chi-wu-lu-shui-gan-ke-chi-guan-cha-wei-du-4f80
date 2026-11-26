@@ -6,12 +6,14 @@ import {actor,api} from '../store.js';
 
 export async function surveyPage(root,ctx) {
   const [waves,forms] = await Promise.all([api().waves(),api().forms()]);
-  const open = waves.filter(wave=>wave.state==='collecting');
+  const open = waves.filter(wave=>wave.state==='collecting' || (wave.split_planned && wave.state==='analyzing'));
   const active = open.find(wave=>wave.id===Number(ctx.query.get('id'))) || open[0];
   const form = forms.find(row=>row.id===active?.form_id);
+  // 拟合侧封存后只给留验课组继续收卷。
+  const accepting = active ? active.cohorts.filter(row=>row.split!=='fit' || !active.seals?.fit) : [];
   root.innerHTML = `${headline('匿名观察','提交班次中看到的课堂参与情况。使用无身份信息的一次性观察券。')}
    ${actor().role !== 'technician' ? empty('匿名观察由记录岗提交。原始逐人答案没有查询页面。') :
-      !active || !form ? empty('没有开放的观察轮次。请到班组回收检查状态。') : `
+      !active || !form || !accepting.length ? empty('没有开放的观察轮次。请到班组回收检查状态。') : `
     <div class="survey-wrap">
     <aside class="survey-guide">
       <label>观察轮次<select id="select-wave">${waveOptions(open,active?.id)}</select></label>
@@ -19,7 +21,7 @@ export async function surveyPage(root,ctx) {
       <small>观察券只用于同轮去重，请勿录入姓名和联系方式。</small>
     </aside>
     <form id="survey-form" class="pad">
-      <div class="two"><label>教练组<select name="cohort_id">${active.cohorts.map(row=>`<option value="${row.id}">${esc(row.label)}</option>`).join('')}</select></label>
+      <div class="two"><label>教练组<select name="cohort_id">${accepting.map(row=>`<option value="${row.id}">${esc(row.label)}${row.split?` · ${row.split==='fit'?'拟合':'留验'}`:''}</option>`).join('')}</select></label>
       <label>观察券<input name="ticket" minlength="16" maxlength="32" required placeholder="16–32 位十六进制"></label></div>
       ${questions(form.items)}
       <label class="check"><input type="checkbox" name="consent" required> 同意只以合并形式使用本份观察</label>

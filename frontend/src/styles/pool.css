@@ -88,3 +88,10 @@ small { color:var(--muted); }
   .lane-count { text-align:left; }
 }
 @media(prefers-reduced-motion:reduce) { .notice{animation:none} }
+.holdout-summary { border:1px solid var(--line);border-left:4px solid var(--swim);background:var(--light);
+  padding:0.6rem 0.8rem;margin-bottom:0.8rem; }
+.holdout-summary h3 { margin:0 0 0.35rem;font-family:var(--display); }
+.holdout-summary dl { display:grid;grid-template-columns:repeat(auto-fit,minmax(9rem,1fr));gap:0.4rem 0.9rem;margin:0; }
+.holdout-summary dt { color:var(--muted);font-size:0.78rem; }
+.holdout-summary dd { margin:0;font-variant-numeric:tabular-nums; }
+.lane .pill + .pill { margin-left:0.25rem; }

@@ -22,7 +22,7 @@ function publishForm(report,form) {
 export async function formsPage(root,ctx) {
   const [forms,waves,reports] = await Promise.all([api().forms(),api().waves(),api().reports()]);
   const selected = forms.find(f=>f.id===Number(ctx.query.get('id'))) || forms[0];
-  const source = reports.find(r=>r.state==='approved' && waves.some(w=>w.id===r.wave_id && w.state==='review' && w.form_id===selected?.id));
+  const source = reports.find(r=>r.state==='approved' && r.kind!=='holdout' && waves.some(w=>w.id===r.wave_id && w.state==='review' && w.form_id===selected?.id));
   const canWrite = source && selected?.state==='active' && actor().role==='supervisor';
   root.innerHTML = `${headline('观察表版次','现行表连接下一轮匿名回收，历史答卷继续按原版解释。')}
   <div class="form-layout"><section>

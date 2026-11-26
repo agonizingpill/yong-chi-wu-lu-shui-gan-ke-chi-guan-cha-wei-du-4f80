@@ -4,7 +4,7 @@ from sqlalchemy import select
 
 from .auth import Current, Db, Supervisor, Technician
 from .constants import ReportState, Role
-from .report_control import approve, display_report, get_report, queue_report
+from .report_control import approve, display_report, get_report, queue_report, seal_holdout
 from .report_models import FactorReport
 
 router = APIRouter(prefix="/factors", tags=["负荷核校"])
@@ -37,6 +37,11 @@ def report_details(report_id: int, db: Db, actor: Current):
 @router.post("", status_code=202)
 def request_report(form: RequestForm, db: Db, actor: Technician):
     return display_report(queue_report(db, form.wave_id, actor.username))
+
+
+@router.post("/holdout", status_code=202)
+def request_holdout(form: RequestForm, db: Db, actor: Technician):
+    return display_report(seal_holdout(db, form.wave_id, actor.username))
 
 
 @router.post("/{report_id}/approve")

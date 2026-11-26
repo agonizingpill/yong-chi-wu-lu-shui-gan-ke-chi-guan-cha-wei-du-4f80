@@ -13,7 +13,7 @@ from pool.report_models import FactorReport
 from pool.settings import DEMO_PASSWORD
 from pool.survey_models import Answer, Survey
 
-from .class_fixtures import COHORTS, ITEMS, TEAM, observations
+from .class_fixtures import COHORTS, ITEMS, SPLIT_COHORTS, SPLIT_WAVE, TEAM, observations
 
 
 def seed():
@@ -60,6 +60,15 @@ def seed():
                 db.add(Survey(wave_id=wave.id, cohort_id=cohorts[group].id, ticket_hash=fingerprint,
                               marks=[Answer(item_id=item.id, raw_value=val)
                                      for item, val in zip(items, values, strict=True)]))
+        split_code, split_title = SPLIT_WAVE
+        split_wave = db.scalar(select(Wave).where(Wave.code == split_code))
+        if split_wave is None:
+            split_wave = Wave(code=split_code, title=split_title, form_id=form.id, state=WaveState.COLLECTING)
+            db.add(split_wave)
+            db.flush()
+        for code, label, planned in SPLIT_COHORTS:
+            if db.scalar(select(Cohort).where(Cohort.wave_id == split_wave.id, Cohort.code == code)) is None:
+                db.add(Cohort(wave_id=split_wave.id, code=code, label=label, planned=planned))
         db.commit()
         tracked = (Operator, Cohort, Wave, Item, ObservationForm, Survey, Answer, FactorReport)
         return {model.__tablename__: db.scalar(select(func.count()).select_from(model)) for model in tracked}

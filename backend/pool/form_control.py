@@ -4,9 +4,9 @@ from sqlalchemy import select
 from .audit import record
 from .cohort_models import Cohort, Wave
 from .cohorts import load_wave
-from .constants import FormState, ReportState, WaveState
+from .constants import FormState, ReportKind, ReportState, WaveState
 from .form_models import EditionRegister, FormItem, Item, ObservationForm
-from .report_control import get_report
+from .report_control import get_report, latest_holdout_report
 
 
 def available_items(db):
@@ -30,6 +30,12 @@ def revise(db, data, actor):
     wave = load_wave(db, report.wave_id, lock=True)
     if report.state != ReportState.APPROVED or wave.state != WaveState.REVIEW or report.findings is None:
         raise HTTPException(409, "新表需要已核校且未使用过的因子报告。")
+    if report.kind == ReportKind.HOLDOUT:
+        raise HTTPException(409, "请以拟合报告为依据拟定新表，留验结果只做盲测核对。")
+    if wave.split_planned:
+        holdout = latest_holdout_report(db, wave.id)
+        if holdout is None or holdout.state != ReportState.APPROVED:
+            raise HTTPException(409, "划分了留验的轮次须先完成并核校留验盲测，再封存本轮。")
     if edition.current_form_id != wave.form_id:
         raise HTTPException(409, "本轮基于旧版，当前版次已更新，请重新组织观察。")
     old = db.get(ObservationForm, wave.form_id)
@@ -56,7 +62,8 @@ def revise(db, data, actor):
     db.add(next_wave)
     db.flush()
     for old_cohort in db.scalars(select(Cohort).where(Cohort.wave_id == wave.id)):
-        db.add(Cohort(wave_id=next_wave.id, code=old_cohort.code, label=old_cohort.label, planned=old_cohort.planned))
+        db.add(Cohort(wave_id=next_wave.id, code=old_cohort.code, label=old_cohort.label,
+                      planned=old_cohort.planned, split=old_cohort.split))
     wave.state, wave.next_wave_id = WaveState.SEALED, next_wave.id
     old.state, edition.current_form_id = FormState.ARCHIVED, new_form.id
     record(db, actor, "publish_form_revision", f"{data.edition}/{data.next_code}")
